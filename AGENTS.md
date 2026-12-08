@@ -124,6 +124,25 @@ Exact names from `ProjectSettings/TagManager.asset` and code — **do not typo o
 - **Always preview UI before applying to the game:** Whenever creating or modifying UI (HUD, menus, popups, overlays, layout, styling, or UI art/assets), **do NOT apply changes directly to Unity scenes, prefabs, or UI scripts first**.
 - First, generate and present a **UI preview** (e.g., visual mockup, rendered image, or interactive preview) to the user for review.
 - **Wait for explicit user approval** before integrating the UI into the Unity project. If the user asks for adjustments, revise and re-present the preview until approved.
+- **Preview format:** use the game's real character/power-up sprites and palette. Claude Code: a self-contained interactive `.html` (no blocked CDNs, assets inlined). Antigravity: the built-in `generative_ui` skill (`<agent-embed>`).
+
+### uGUI Pixel-Art Standards
+- uGUI `Canvas` (Screen Space - Overlay) + `CanvasScaler` (Scale With Screen Size, `1920×1080`, Match `0.5`) + TextMeshPro + `InputSystemUIInputModule`.
+- Fully qualify `UnityEngine.UI.Image`, `UnityEngine.UI.Button`, `UnityEngine.UI.Slider` to avoid clashes with `UIElements`.
+- Pixel-art UI sprites live in `Assets/UI/Sprites/`: `FilterMode.Point`, Uncompressed, no mipmaps; `spritePixelsPerUnit = 50` for 9-slice/tiled sprites so borders stay crisp.
+- Segmented progress bars/sliders use `Image.Type.Filled` (`Horizontal`, origin `Left`) over a fixed segmented sprite — never stretch `anchorMax.x` (it distorts segments).
+- No Unicode emoji/symbols (`⚙`, `🔊`, `✕`…) in TextMeshPro — `LiberationSans SDF` lacks the glyphs; draw 16×16 pixel-art PNG icons (`FilterMode.Point`) instead.
+- Turn off `raycastTarget` on decorative images/text.
+
+### UI Self-Verification After Integration
+1. Compile and confirm the Unity Console shows 0 errors.
+2. Enter Play Mode and capture real Game View screenshots of several states (e.g. 18% / 52% / 100%, popup open/closed). Note: camera renders do not include Screen Space - Overlay canvases; use `ScreenCapture.CaptureScreenshot` in Play Mode.
+3. Review them against the `ui-visual-design.md` checklist (alignment, contrast, no clipped/broken text, no stretching) and do at least 1–2 fix passes before reporting done.
+4. Update this file after adding scenes/prefabs/scripts.
+
+### Agent Tooling
+- Unity skills: official `unity-agent-plugin` (`using-unity` index + `references/create-ui/` → `create-ui.md`, `ugui-skill.md`, `ui-visual-design.md`, `uitk-skill.md`; also `configure-2d-pixel-perfect`, `optimize-text-mesh-pro`, `sprite-editor`, `craft-game-floors`).
+- Editor bridge: the `unity-mcp` MCP server (Unity AI Assistant) — `Unity_RunCommand` (run editor C#: scenes, prefabs, PNG import, Build Settings, Play Mode), `Unity_GetConsoleLogs`, `Unity_Camera_Capture`, `Unity_SceneView_Capture2DScene`.
 
 ### Asset, Prefab & `.meta` Safety
 - **Never delete, move, or create files in `Assets/` without respecting Unity `.meta` files.** If creating a new `.cs` script outside Unity Editor, let Unity generate its `.meta` file on next import (do not fabricate GUIDs unless required).
