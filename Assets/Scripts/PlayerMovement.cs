@@ -458,14 +458,19 @@ private void UpdateBreathUI()
 
         Debug.Log("Player won the level!");
 
-        // restart after 5 seconds
+        // go to the next level after 5 seconds
         StartCoroutine(HandleWin(5f));
     }
 
     private IEnumerator HandleWin(float delay)
     {
         yield return new WaitForSeconds(delay);
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        // Load the next scene in Build Settings; after the last level, go back to the first one
+        int nextIndex = SceneManager.GetActiveScene().buildIndex + 1;
+        if (nextIndex >= SceneManager.sceneCountInBuildSettings)
+            nextIndex = 0;
+        SceneManager.LoadScene(nextIndex);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)

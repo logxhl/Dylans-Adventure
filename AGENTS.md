@@ -1,0 +1,145 @@
+# AGENTS.md
+
+Shared project context and engineering guidelines for AI coding agents working in this repository (**Antigravity** loads this file automatically; **Claude Code** imports it from `CLAUDE.md`).
+
+---
+
+## 1. Project Overview
+
+A 2D pixel-art platformer built with **Unity 6** (`6000.3.14f1`) in C#. The player runs, jumps, climbs ladders, swims underwater with a breath mechanic, collects three power-ups (**Snorkel**, **Shoes**, **Potion / Laser Eyes**), and defeats patrolling enemies and a boss to advance to the next level.
+
+### Tech Stack & Packages (`Packages/manifest.json`)
+- **Engine:** Unity `6000.3.14f1` (Unity 6)
+- **Language:** C# (Unity MonoBehaviour architecture, no custom `.asmdef` assemblies yet)
+- **Physics:** 2D Physics (`Rigidbody2D`, `BoxCollider2D`, trigger zones, `Physics2D.OverlapCircle` / `Raycast`)
+- **Input:** Unity Input System `1.19.0` (`Assets/Input System/PlayerInputActions.inputactions`), invoked via `PlayerInput` **SendMessages** (`OnMove`, `OnJump`, `OnFire`)
+- **Camera:** Cinemachine `2.10.7` (with `Assets/State-Driven Camera Blends.asset`)
+- **UI:** Unity UI (`com.unity.ugui` `2.0.0`) + TextMeshPro
+- **2D Suite:** `com.unity.feature.2d` `2.0.2` (Tilemaps, 2D Sprites, Animation)
+
+---
+
+## 2. Repository Layout
+
+```text
+Assets/
+  Animations/
+    controllers/
+      Player/          # Player.controller + OverrideControllers (Snorkel, Shoes, Complete)
+      Enemies/         # Enemy_Small.controller, Boss_Enemy.controller
+    Player/            # base/, snorkel/, shoes/, complete/ clips
+    Enemies/           # Enemy_Small_Move.anim, Boss_Enemy.anim
+  Characters/          # Character sprites
+  ColorSkies/          # Sky/background art
+  Input System/        # PlayerInputActions.inputactions, InputSystem.inputsettings.asset
+  Materials/           # Physics/visual materials (e.g., death friction material)
+  MusicAndSfx/         # Audio clips (royalty-free; preserve license files)
+  pixelArt/            # Pixel-art sprites
+  PowerUps/            # Power-up sprites
+  Prefabs/             # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect
+  Scenes/              # SampleScene.unity (index 0), Level2.unity (index 1)
+  Scripts/             # All C# gameplay scripts (9 files)
+  Tiles/               # Tilemap palettes & tile assets (e.g., Vania)
+ProjectSettings/       # EditorBuildSettings.asset, TagManager.asset, Physics2DSettings.asset, etc.
+Packages/              # manifest.json, packages-lock.json
+```
+
+### Build Scene Order (`ProjectSettings/EditorBuildSettings.asset`)
+0. `Assets/Scenes/SampleScene.unity`
+1. `Assets/Scenes/Level2.unity`
+
+When a boss dies, `PlayerMovement.Win()` waits 5 seconds and loads `activeScene.buildIndex + 1`, wrapping back to `0` after the last scene in Build Settings. Always register newly added playable scenes in `EditorBuildSettings.asset`.
+
+---
+
+## 3. Gameplay Architecture (`Assets/Scripts`)
+
+All scripts live directly under `Assets/Scripts/` in the global namespace (no namespaces currently used).
+
+| Script | Attached To | Responsibility |
+| :--- | :--- | :--- |
+| `PlayerMovement.cs` | `Dylan` prefab | Core player controller: horizontal movement, jumping, ladder climbing, underwater physics/gravity, breath/drowning, power-up states & `AnimatorOverrideController` swapping, laser firing, moving-platform parenting, water splash FX, death & win coroutines. |
+| `WaterDetector.cs` | `Dylan/WaterDetector` child | Trigger collider checking layer `Water`; calls `playerMovement.SetUnderwater(bool)`. |
+| `MouthWaterDetector.cs` | `Dylan/MouthWaterDetector` child | Trigger collider checking layer `Water`; calls `playerMovement.SetMouthUnderwater(bool)` to drive breath drain/refill. |
+| `PowerUp.cs` | `Snorkel`, `Shoes`, `Potion` prefabs | Defines `PowerUpType` enum (`Snorkel`, `Shoes`, `Potion`). On trigger with tag `"Player"`, calls `SetInfiniteBreath`, `SetJumpMultiplier`, or `EnableLaserEyes` on `PlayerMovement`, then destroys itself. |
+| `Laser.cs` | `Laser` prefab | Fired from `Dylan/LaserEyes`. Reads `player.transform.localScale.x` on `Start()`, moves horizontally, damages tag `"Enemy"` via `EnemyHealth.TakeDamage(1)` (guarded by `hasHit`), then destroys itself on any trigger hit. |
+| `EnemyMovement.cs` | `EnemySmall` prefab | Patrols horizontally via `linearVelocity.x`; flips direction and `localScale.x` on `OnTriggerExit2D`. |
+| `BossMovement.cs` | `BossEnemy` prefab | Same patrol logic as `EnemyMovement`, except `OnTriggerExit2D` ignores colliders tagged `"Laser"` so projectiles do not make the boss turn around. |
+| `EnemyHealth.cs` | `EnemySmall` (`maxHealth: 1`), `BossEnemy` (`maxHealth: 15`, `isBoss: true`) | Tracks HP, flashes `SpriteRenderer` red on hit, calls `PlayerMovement.Win()` when `isBoss` dies, then destroys the GameObject. |
+| `MovingPlatform.cs` | Moving platform GameObjects | Coroutine moving horizontally between `leftX` and `rightX` with `pauseTime` at each end. Player sticks to it via parenting on collision with tag `"MovingPlatform"`. |
+
+### Key Prefab Hierarchy (`Dylan.prefab`)
+- Root `Dylan` (Tag: `Player`, Layer: `Player` [8]) — `PlayerMovement`, `PlayerInput` (`SendMessages`), `Rigidbody2D`, `BoxCollider2D`, `Animator`
+  - `GroundCheck` — Transform used with `Physics2D.OverlapCircle` against `groundLayer`
+  - `LaserEyes` — Spawn transform for `Laser` prefab
+  - `WaterDetector` — Body water trigger (`WaterDetector.cs`)
+  - `MouthWaterDetector` — Mouth/breath water trigger (`MouthWaterDetector.cs`)
+  - `SFX` — Audio source holder
+
+---
+
+## 4. Tags, Layers, Sorting Layers & Animator Parameters
+
+Exact names from `ProjectSettings/TagManager.asset` and code — **do not typo or rename without updating both scripts and scene/prefab assets**:
+
+- **Tags:** `Player` (built-in), `Enemy`, `Laser`, `MovingPlatform`, `Water`, `LadderEnter`
+- **Physics Layers:**
+  - `4`: `Water`
+  - `6`: `Ground`
+  - `7`: `Climbing`
+  - `8`: `Player`
+  - `9`: `Background`
+  - `10`: `Enemy`
+  - `11`: `PowerUps`
+  - `12`: `Hazards`
+  - `13`: `Lasers`
+- **Sorting Layers (back → front):** `Default`, `Background`, `PowerUps`, `Water`, `Climbing`, `Hazards`, `Player`, `Enemies`, `WaterOverlay`, `Platforms`
+- **Player Animator Parameters:**
+  - `isRunning` (`bool`)
+  - `isJumping` (`bool`)
+  - `isClimbing` (`bool`)
+  - `climbSpeed` (`float`)
+  - `Dying` (`trigger`)
+- **Input Actions (`Player` map):** `Move` (`Vector2`), `Look` (`Vector2`), `Fire` (`Button`), `Jump` (`Button`)
+
+---
+
+## 5. Unity 6 & Codebase Conventions
+
+### API & Coding Standards
+- **Use Unity 6 Physics2D APIs:** Always use `Rigidbody2D.linearVelocity` (not the obsolete `.velocity`).
+- **Prefer `FindFirstObjectByType<T>()`** for new scene lookups instead of obsolete `FindObjectOfType<T>()` (note: existing `EnemyHealth.cs` and `Laser.cs` still use `FindObjectOfType<PlayerMovement>()`).
+- **Preserve serialized field names:** Existing `[SerializeField]` fields are wired in `SampleScene.unity`, `Level2.unity`, and prefabs (`Dylan.prefab`, `BossEnemy.prefab`, etc.). Never rename a `[SerializeField]` field without adding `[FormerlySerializedAs("oldName")]` or updating all referencing assets.
+- **Avoid per-frame allocations and `Debug.Log` spam** in `Update()`/`FixedUpdate()`.
+- **Keep scripts modular:** Prefer small focused components rather than adding unrelated systems into `PlayerMovement.cs` (which is already ~490 lines).
+
+### UI Changes — Mandatory Preview & Approval Gate
+- **Always preview UI before applying to the game:** Whenever creating or modifying UI (HUD, menus, popups, overlays, layout, styling, or UI art/assets), **do NOT apply changes directly to Unity scenes, prefabs, or UI scripts first**.
+- First, generate and present a **UI preview** (e.g., visual mockup, rendered image, or interactive preview) to the user for review.
+- **Wait for explicit user approval** before integrating the UI into the Unity project. If the user asks for adjustments, revise and re-present the preview until approved.
+
+### Asset, Prefab & `.meta` Safety
+- **Never delete, move, or create files in `Assets/` without respecting Unity `.meta` files.** If creating a new `.cs` script outside Unity Editor, let Unity generate its `.meta` file on next import (do not fabricate GUIDs unless required).
+- **Avoid hand-editing `.unity` scenes or `.prefab` YAML** for complex hierarchy/component changes unless you verify exact `fileID` and `guid` references; prefer editing scripts or documenting exact Inspector steps for the user when scene wiring is needed.
+- **Never commit generated folders:** `Library/`, `Temp/`, `Obj/`, `Build/`, `Builds/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.sln` (already covered by `.gitignore`).
+
+---
+
+## 6. Known Codebase Quirks & Gotchas
+
+Be aware of these existing behaviors before modifying related systems:
+1. **Power-up Animator order (`PlayerMovement.UpdateAnimations`):** Currently checks `(Snorkel && Shoes && Potion)` → `(Snorkel && Shoes)` → `(Snorkel)` → `base`. Picking up Shoes or Potion before Snorkel falls back to `baseController`.
+2. **Velocity in `Update()`:** `PlayerMovement`, `EnemyMovement`, and `BossMovement` currently set `myRigidbody.linearVelocity` inside `Update()` rather than `FixedUpdate()`. Keep physics edits consistent or test carefully if refactoring to `FixedUpdate()`.
+3. **Breath debug log:** `PlayerMovement.HandleBreath()` logs breath every frame (`Debug.Log`). Do not add further per-frame logs; clean it up if touching breath logic.
+4. **Enemy trigger flips:** `EnemyMovement.OnTriggerExit2D` flips on *any* trigger exit (unlike `BossMovement`, which filters `!other.CompareTag("Laser")`).
+5. **No automated test suite yet:** `com.unity.test-framework` is installed, but there is no `Tests/` folder or `.asmdef` yet.
+
+---
+
+## 7. Verification Workflow
+
+Because C# compilation and scene serialization are managed by the Unity Editor:
+1. Double-check C# syntax, `using` directives, Unity 6 API compatibility, and exact Tag/Layer/Animator parameter names after every script edit.
+2. Verify no serialized Inspector bindings were broken.
+3. Ask or remind the user to test in **Unity Editor** (check Console for compile warnings/errors and verify gameplay in Play Mode across `SampleScene.unity` and `Level2.unity`).
+4. When changing architecture, scripts, scenes, tags, layers, or conventions, **update this `AGENTS.md` file** so both Claude and Antigravity stay in sync.
