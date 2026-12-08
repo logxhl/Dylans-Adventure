@@ -466,11 +466,11 @@ private void UpdateBreathUI()
     {
         yield return new WaitForSeconds(delay);
 
-        // Load the next scene in Build Settings; after the last level, go back to the first one
+        // Load the next scene in Build Settings via LoadingScene; after the last level, loop back to start
         int nextIndex = SceneManager.GetActiveScene().buildIndex + 1;
         if (nextIndex >= SceneManager.sceneCountInBuildSettings)
             nextIndex = 0;
-        SceneManager.LoadScene(nextIndex);
+        SceneLoader.LoadSceneByBuildIndex(nextIndex);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
