@@ -36,9 +36,9 @@ Assets/
   MusicAndSfx/         # Audio clips (royalty-free; preserve license files)
   pixelArt/            # Pixel-art sprites
   PowerUps/            # Power-up sprites
-  Prefabs/             # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect
+  Prefabs/             # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect, UI/SettingsUI
   Scenes/              # LoadingScene, SampleScene (Level 1), Level2, Level3
-  Scripts/             # Gameplay scripts (9 files) + UI/ (SceneLoader, LoadingScreenController)
+  Scripts/             # Gameplay scripts (9 files) + UI/ (SceneLoader, LoadingScreenController, SettingsManager, SettingsPopupController)
   Tiles/               # Tilemap palettes & tile assets (e.g., Vania)
   UI/                  # Pixel-art UI sprites (Sprites/)
 ProjectSettings/       # EditorBuildSettings.asset, TagManager.asset, Physics2DSettings.asset, etc.
@@ -72,6 +72,8 @@ All scripts live directly under `Assets/Scripts/` in the global namespace (no na
 | `MovingPlatform.cs` | Moving platform GameObjects | Coroutine moving horizontally between `leftX` and `rightX` with `pauseTime` at each end. Player sticks to it via parenting on collision with tag `"MovingPlatform"`. |
 | `UI/SceneLoader.cs` | Static utility | Stores target scene/stage label and routes transitions through `LoadingScene.unity` with safe fallback (`HomeScene` → `SampleScene`). |
 | `UI/LoadingScreenController.cs` | `LoadingCanvas` in `LoadingScene` | Async scene loading with animated Dylan power-up progression (`Base → Snorkel → Shoes → Complete`), progress bar, pickup FX, ambient bubbles, and rotating gameplay tips. |
+| `UI/SettingsManager.cs` | Static utility (`AutoInitialize`) | Persists and applies Master/Music/SFX volumes (`AudioListener` + scene `AudioSource` scaling) and Fullscreen toggle via `PlayerPrefs` across scene loads. |
+| `UI/SettingsPopupController.cs` | `Prefabs/UI/SettingsUI.prefab` | Reusable top-right Settings gear button + pause/settings modal (`Esc` toggle, non-stretching segmented sliders, mute buttons, Fullscreen, Reset, Controls reference, Resume/Restart/Home). |
 
 ### Key Prefab Hierarchy (`Dylan.prefab`)
 - Root `Dylan` (Tag: `Player`, Layer: `Player` [8]) — `PlayerMovement`, `PlayerInput` (`SendMessages`), `Rigidbody2D`, `BoxCollider2D`, `Animator`
@@ -140,7 +142,7 @@ Be aware of these existing behaviors before modifying related systems:
 5. **No automated test suite yet:** `com.unity.test-framework` is installed, but there is no `Tests/` folder or `.asmdef` yet.
 6. **Tilemap collider geometry is serialized in the scene:** `Platforms Tilemap` uses `TilemapCollider2D` merged into a `CompositeCollider2D`, whose generated paths are saved in the `.unity` file. If tiles are changed outside the Editor (YAML/script edits, e.g. how `Level2.unity` was made by mirroring `SampleScene`), the old collider shape stays and causes invisible walls/floors. Fix in the Editor: `Tilemap.RefreshAllTiles()`, toggle the `TilemapCollider2D` off/on, `CompositeCollider2D.GenerateGeometry()`, then save the scene.
 7. **Level2 layout:** a horizontal mirror of `SampleScene` (world `X' = 20 - X`), with faster enemies (`moveSpeed 1.6`), faster boss (`3`), faster moving platform (`speed 3`), `maxBreathTime 4`, and two extra small enemies (`EnemySmall (L2-1)`, `EnemySmall (L2-2)`).
-8. **Level3 layout:** an original 84×40 cave level built from the TileVania tileset (`Assets/Tiles/Vania/SPA_Rock_Grass_Water_*`, auto-tiled by exposed sides, some tiles flipped via tile matrix), purple-tinted dungeon background, `Sky_1` skybox, teal water overlay. Route (left → right): spike-pit gauntlet with 2 slimes → flooded tunnel that requires the Snorkel → 5-tile wall that requires the Shoes → moving platform over a 12-tile spike pit → shaft down to the Potion → floating boss platform over spikes. Tuning: slimes `moveSpeed 1.8`, boss `3.5`, `maxBreathTime 3.5`. `Water Pit1` BoxCollider2D was set to size (1,1) so the trigger covers every water tile. Enemies only turn at ledges (their front trigger leaves the ground), so give them platforms with drop-off ends, not walls.
+8. **Level3 layout:** an original 84×40 cave level built from the TileVania tileset (`Assets/Tiles/Vania/SPA_Rock_Grass_Water_*`, auto-tiled by exposed sides, some tiles flipped via tile matrix), purple-tinted dungeon background, `Sky_1` skybox, teal water overlay. Route (left → right): spike-pit gauntlet with 2 slimes → flooded tunnel that requires the Snorkel → 5-tile wall that requires the Shoes → moving platform over a 12-tile spike pit → shaft down to the Potion → floating boss platform over spikes. Tuning: slimes `moveSpeed 1.8`, boss `3.5`, `maxBreathTime 3.5`. `Water Pit1` BoxCollider2D was set to size (1,1) so the trigger covers every water tile. Enemies only turn at ledges (their front trigger leaves the ground), so give them platforms with drop-off ends, not walls. Slime platforms in the opening gauntlet are 8 and 7 tiles wide: a 5-wide platform with a patrolling slime left almost no safe landing window. Power-up prefabs have their pickup collider below the pivot (`Shoes` collider bottom is 1.5 below the transform, `Snorkel`/`Potion` about 1.0), so place them so the collider bottom sits on the floor surface (e.g. Shoes at floor + 1.55), otherwise they sink into the tiles and cannot be picked up.
 
 ---
 
