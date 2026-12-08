@@ -1,53 +1,75 @@
-# 🕹️ PlatformerV1
+# Platformer Game
 
-A 2D pixel-style platformer built in **Unity 2021.3.45f1**, featuring smooth movement, ladders, water physics, and collectible power-ups that change how the player moves and interacts with the world.
+A small 2D pixel-art platformer made with **Unity 6**. You run, climb and swim through a single level, grab three power-ups, and use them to defeat the boss at the end.
 
-🎮 **[Play the WebGL build on Itch.io →] https://stevepbunston.itch.io/dylan-vs-the-bruin**  
-_(or play locally by opening the project in Unity)_
+## Gameplay
 
----
+The level mixes dry platforming with a flooded section. Swimming changes how the character feels (slower, floatier), and staying under for too long is deadly, so the power-ups are what let you take on the harder parts.
 
-## ✨ Features
+**Goal:** collect the power-ups, fight your way to the boss, and take it down with your laser eyes.
 
-- **Responsive Player Controls** – Jump, climb ladders, and swim smoothly between air and underwater environments.  
-- **Underwater Physics** – Adjusted gravity, slower movement, and a breath meter that depletes when submerged.  
-- **Power-Ups System**  
-  - 🥽 *Snorkel* – Grants infinite breath underwater.  
-  - 👟 *Shoes* – Boosts jump height.  
-  - 🔮 *Potion* – Unlocks laser eyes for ranged attacks.  
-- **Dynamic Audio & Effects**  
-  - Jump, shoot, and power-up SFX.  
-  - Water splash particle effects when entering the surface.  
-- **Death & Respawn** – Colliding with hazards or running out of oxygen triggers a death animation and restarts the scene.  
-- **WebGL Build** – Playable directly in browser with responsive scaling.
+### Controls
 
----
+| Action | Input |
+|--------|-------|
+| Move | Arrow keys / WASD |
+| Jump | Space |
+| Climb ladders | W / S or Up / Down while on a ladder |
+| Shoot laser | Left mouse button (needs the Potion) |
 
-## 🧩 Technical Overview
+Gamepad bindings exist too (left stick to move, South button to jump). Bindings are defined in `Assets/Input System/PlayerInputActions.inputactions` and can be changed there.
 
-| System | Description |
-|---------|-------------|
-| **Engine** | Unity 2021.3.45f1 (LTS) |
-| **Language** | C# |
-| **Target Platform** | WebGL |
-| **Input** | Unity Input System |
-| **Animation** | Animator Controllers (Base, Snorkel, Shoes, Fully Powered) |
-| **Audio** | Centralized AudioSource + OneShot SFX system |
-| **Physics** | Rigidbody2D, BoxCollider2D, custom gravity control underwater |
+### Power-ups
 
----
+| Item | Effect |
+|------|--------|
+| Snorkel | You no longer run out of breath underwater |
+| Shoes | Higher jump |
+| Red Potion | Unlocks laser eyes, so you can shoot enemies and the boss |
 
-## 🧠 Code Highlights
+The character's animations change as you pick up each item.
 
-- **Modular Power-Up Handling**
-  ```csharp
-  public void SetInfiniteBreath(bool value)
-  {
-      hasSnorkel = value;
-      hasInfiniteBreath = value;
-      UpdateAnimations();
-      audioSource.PlayOneShot(powerupSFX);
-  }
+### Hazards and enemies
 
+- **Drowning:** the breath bar drains while your mouth is underwater and refills in the air.
+- **Enemies and hazards:** touching one triggers the death animation and the scene restarts.
+- **Patrolling enemies:** they walk back and forth along their platform and turn around at the edge. One hit from a laser takes them out.
+- **Boss:** it patrols the same way but has much more health and flashes red when hit. Defeating it shows the win message and then restarts the level.
+- **Moving platforms:** they slide between two points and carry the player with them.
 
+## Project overview
 
+| | |
+|---|---|
+| Engine | Unity 6 (`6000.3.14f1`) |
+| Language | C# |
+| Physics | 2D (Rigidbody2D, colliders, trigger zones) |
+| Input | Unity Input System |
+| Camera | Cinemachine |
+| UI | Unity UI sliders and TextMeshPro |
+
+### Scripts (`Assets/Scripts`)
+
+| Script | Role |
+|--------|------|
+| `PlayerMovement` | Movement, jumping, climbing, swimming, breath, power-up state, death and win |
+| `WaterDetector`, `MouthWaterDetector` | Tell the player when the body or the mouth is in water |
+| `PowerUp` | Pickup that applies Snorkel, Shoes or Potion on contact |
+| `Laser` | Projectile fired from the eyes; damages enemies on hit |
+| `EnemyMovement`, `BossMovement` | Patrol movement and direction flip |
+| `EnemyHealth` | Hit points, red hit flash, and the win trigger when a boss dies |
+| `MovingPlatform` | Back-and-forth platform with a short pause at each end |
+
+## Running the project
+
+1. Install **Unity Hub** and **Unity 6000.3.14f1** (or a compatible Unity 6 version).
+2. Clone this repository:
+   ```
+   git clone https://github.com/logxhl/PlatformerGame.git
+   ```
+3. Add the folder in Unity Hub and open it. The first import takes a few minutes.
+4. Open `Assets/Scenes/SampleScene.unity` and press **Play**.
+
+## Credits
+
+Sound effects and music come from free, royalty-free sources. Check the files in `Assets/MusicAndSfx` for their original licenses before reusing them.
