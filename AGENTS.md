@@ -133,6 +133,8 @@ Be aware of these existing behaviors before modifying related systems:
 3. **Breath debug log:** `PlayerMovement.HandleBreath()` logs breath every frame (`Debug.Log`). Do not add further per-frame logs; clean it up if touching breath logic.
 4. **Enemy trigger flips:** `EnemyMovement.OnTriggerExit2D` flips on *any* trigger exit (unlike `BossMovement`, which filters `!other.CompareTag("Laser")`).
 5. **No automated test suite yet:** `com.unity.test-framework` is installed, but there is no `Tests/` folder or `.asmdef` yet.
+6. **Tilemap collider geometry is serialized in the scene:** `Platforms Tilemap` uses `TilemapCollider2D` merged into a `CompositeCollider2D`, whose generated paths are saved in the `.unity` file. If tiles are changed outside the Editor (YAML/script edits, e.g. how `Level2.unity` was made by mirroring `SampleScene`), the old collider shape stays and causes invisible walls/floors. Fix in the Editor: `Tilemap.RefreshAllTiles()`, toggle the `TilemapCollider2D` off/on, `CompositeCollider2D.GenerateGeometry()`, then save the scene.
+7. **Level2 layout:** a horizontal mirror of `SampleScene` (world `X' = 20 - X`), with faster enemies (`moveSpeed 1.6`), faster boss (`3`), faster moving platform (`speed 3`), `maxBreathTime 4`, and two extra small enemies (`EnemySmall (L2-1)`, `EnemySmall (L2-2)`).
 
 ---
 

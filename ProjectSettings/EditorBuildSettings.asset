@@ -12,4 +12,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Level2.unity
     guid: 17d95c29134442e3b39f02aabdce5b64
   m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: 80043de40620f17439599e3e3e0a1027, type: 2}
+  m_UseUCBPForAssetBundles: 0
