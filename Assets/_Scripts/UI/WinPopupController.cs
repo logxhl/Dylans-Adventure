@@ -123,7 +123,7 @@ public class WinPopupController : MonoBehaviour
             return;
         }
 
-        AnimateCelebration(Time.unscaledDeltaTime);
+        AnimateCelebration(UITime.DeltaTime);
     }
 
     public void ShowWin(bool hasSnorkel, bool hasShoes, bool hasPotion)

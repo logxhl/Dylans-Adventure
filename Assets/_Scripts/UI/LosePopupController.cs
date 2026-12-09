@@ -175,7 +175,7 @@ public class LosePopupController : MonoBehaviour
             }
         }
 
-        Animate(Time.unscaledDeltaTime);
+        Animate(UITime.DeltaTime);
     }
 
     public void ShowLose(DeathCause cause, bool hasSnorkel, bool hasShoes, bool hasPotion)

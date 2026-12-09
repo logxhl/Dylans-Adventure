@@ -20,3 +20,6 @@ Packages/com.unity.package-manager/
 *.pdb
 *.opendb
 *.VC.db
+
+# Demo video output (Tools > Demo Video)
+/[Rr]ecordings/

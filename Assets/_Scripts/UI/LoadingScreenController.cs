@@ -129,7 +129,7 @@ public class LoadingScreenController : MonoBehaviour
 
     private void Update()
     {
-        float dt = Time.unscaledDeltaTime;
+        float dt = UITime.DeltaTime;
 
         UpdateRunnerAnimation(dt);
         UpdateCheckpointBobbing();
@@ -163,7 +163,7 @@ public class LoadingScreenController : MonoBehaviour
 
         while (isLoadingRoutineActive)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += UITime.DeltaTime;
             float timeProgress = Mathf.Clamp01(elapsed / duration);
             float asyncProgress = asyncOp != null ? Mathf.Clamp01(asyncOp.progress / 0.9f) : 1f;
             float targetProgress = Mathf.Min(timeProgress, asyncProgress);
@@ -184,7 +184,7 @@ public class LoadingScreenController : MonoBehaviour
         if (statusText != null)
             statusText.text = "READY! ENTERING SCENE...";
 
-        yield return new WaitForSecondsRealtime(readyHoldDuration);
+        yield return UITime.Wait(readyHoldDuration);
 
         SceneLoader.ClearTarget();
         if (asyncOp != null)
@@ -309,7 +309,7 @@ public class LoadingScreenController : MonoBehaviour
 
     private void UpdateCheckpointBobbing()
     {
-        float t = Time.unscaledTime * 4.5f;
+        float t = UITime.Now * 4.5f;
         if (snorkelCheckpoint != null && snorkelCheckpoint.gameObject.activeSelf)
             snorkelCheckpoint.anchoredPosition = snorkelBasePos + new Vector2(0f, Mathf.Sin(t) * 6f);
         if (shoesCheckpoint != null && shoesCheckpoint.gameObject.activeSelf)

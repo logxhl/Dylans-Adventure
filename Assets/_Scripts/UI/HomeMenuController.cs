@@ -140,7 +140,7 @@ public class HomeMenuController : MonoBehaviour
             CloseLevelSelect();
         }
 
-        AnimateDiorama(Time.unscaledDeltaTime);
+        AnimateDiorama(UITime.DeltaTime);
     }
 
     public void OpenLevelSelect()
@@ -420,7 +420,7 @@ public class HomeMenuController : MonoBehaviour
     private IEnumerator ControlsWarningRoutine(string message)
     {
         controlsText.text = message;
-        yield return new WaitForSecondsRealtime(2.2f);
+        yield return UITime.Wait(2.2f);
         controlsText.text = controlsDefaultText;
         controlsWarnRoutine = null;
     }
@@ -441,7 +441,7 @@ public class HomeMenuController : MonoBehaviour
         shakingRect = target;
         shakeBasePos = target.anchoredPosition;
         const float duration = 0.32f;
-        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        for (float t = 0f; t < duration; t += UITime.DeltaTime)
         {
             float damp = 1f - t / duration;
             target.anchoredPosition = shakeBasePos + new Vector2(Mathf.Round(Mathf.Sin(t * 60f) * 8f * damp), 0f);
