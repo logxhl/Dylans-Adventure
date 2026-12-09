@@ -88,6 +88,10 @@ public class PlayerMovement : MonoBehaviour
     private float lastFireTime = 0f;
     private int facingDirection = 1; // 1 = right, -1 = left
 
+    public bool HasSnorkel => hasSnorkel;
+    public bool HasShoes => hasShoes;
+    public bool HasPotion => hasPotion;
+
 
 
     void Start()
@@ -377,15 +381,39 @@ public class PlayerMovement : MonoBehaviour
     {
         if (myBoxCollider.IsTouchingLayers(LayerMask.GetMask("Enemy", "Hazards")))
         {
+            DeathCause cause = ResolveDeathCause(); // read contacts before the collider shrinks
             isAlive = false;
             myBoxCollider.size = deathColliderSize;
             myAnimator.SetTrigger("Dying");
             myBoxCollider.sharedMaterial = deathFrictionMaterial;
             myRigidbody.linearVelocity = deathKick;
             moveInput = Vector2.zero;
-            // Start coroutine to reload scene
-            StartCoroutine(HandleDeath(3f)); // 1 second delay
+            StartCoroutine(HandleDeath(cause));
         }
+    }
+
+    private static readonly Collider2D[] deathContacts = new Collider2D[8];
+
+    private DeathCause ResolveDeathCause()
+    {
+        ContactFilter2D enemyFilter = new ContactFilter2D();
+        enemyFilter.SetLayerMask(LayerMask.GetMask("Enemy"));
+        enemyFilter.useTriggers = true;
+
+        int count = myBoxCollider.GetContacts(enemyFilter, deathContacts);
+        bool touchingEnemy = false;
+        for (int i = 0; i < count; i++)
+        {
+            if (deathContacts[i] == null) continue;
+            touchingEnemy = true;
+            if (deathContacts[i].GetComponentInParent<BossMovement>() != null)
+                return DeathCause.Boss;
+        }
+
+        if (touchingEnemy || !myBoxCollider.IsTouchingLayers(LayerMask.GetMask("Hazards")))
+            return DeathCause.Slime;
+
+        return DeathCause.Spikes;
     }
 
     void Drown()
@@ -400,16 +428,22 @@ public class PlayerMovement : MonoBehaviour
         myRigidbody.linearVelocity = drownKick;
         moveInput = Vector2.zero;
         Debug.Log("Player drowned!");
-        // Start coroutine to reload scene
-        StartCoroutine(HandleDeath(3f)); // 1 second delay
+        StartCoroutine(HandleDeath(DeathCause.Drowned));
     }
 
-    private IEnumerator HandleDeath(float delay)
+    private IEnumerator HandleDeath(DeathCause cause)
     {
-        // Wait for the delay (to allow death animation, kick, etc.)
-        yield return new WaitForSeconds(delay);
+        LosePopupController losePopup = FindFirstObjectByType<LosePopupController>();
+        if (losePopup != null)
+        {
+            // Let the Dying animation and death kick play before the popup pauses the game
+            yield return new WaitForSeconds(1.2f);
+            losePopup.ShowLose(cause, hasSnorkel, hasShoes, hasPotion);
+            yield break;
+        }
 
-        // Reload the current scene
+        // Fallback if no LosePopupController is present in scene: reload after the death animation
+        yield return new WaitForSeconds(3f);
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
@@ -453,13 +487,29 @@ private void UpdateBreathUI()
         moveInput = Vector2.zero;
         myRigidbody.linearVelocity = Vector2.zero;
 
+        WinPopupController winPopup = FindFirstObjectByType<WinPopupController>();
+        if (winPopup != null)
+        {
+            if (winText != null)
+                winText.gameObject.SetActive(false);
+
+            StartCoroutine(ShowWinPopupAfterDelay(winPopup, 0.55f));
+            return;
+        }
+
         if (winText != null)
             winText.gameObject.SetActive(true);
 
         Debug.Log("Player won the level!");
 
-        // go to the next level after 5 seconds
+        // Fallback if no WinPopupController is present in scene
         StartCoroutine(HandleWin(5f));
+    }
+
+    private IEnumerator ShowWinPopupAfterDelay(WinPopupController winPopup, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        winPopup.ShowWin(hasSnorkel, hasShoes, hasPotion);
     }
 
     private IEnumerator HandleWin(float delay)

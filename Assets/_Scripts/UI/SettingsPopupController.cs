@@ -50,9 +50,11 @@ public class SettingsPopupController : MonoBehaviour
     [SerializeField] private Sprite sfxOnSprite;
     [SerializeField] private Sprite mutedSprite;
 
-    [Header("Optional UI Click Audio")]
+    [Header("Optional UI Audio")]
     [SerializeField] private AudioSource uiAudioSource;
     [SerializeField] private AudioClip clickClip;
+    [SerializeField] private AudioClip popupOpenClip;
+    [SerializeField] private AudioClip popupCloseClip;
 
     private static readonly Color FullscreenOnColor = new Color(0.212f, 0.541f, 0.267f, 1f);
     private static readonly Color FullscreenOffColor = new Color(0.294f, 0.333f, 0.388f, 1f);
@@ -85,6 +87,9 @@ public class SettingsPopupController : MonoBehaviour
 
     private void Update()
     {
+        if (WinPopupController.IsAnyOpen || LosePopupController.IsAnyOpen || (!isOpen && HomeMenuController.IsLevelSelectOpen))
+            return;
+
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             TogglePopup();
@@ -133,7 +138,11 @@ public class SettingsPopupController : MonoBehaviour
             SyncUIFromManager();
 
         if (playSound)
-            PlayClickSfx();
+        {
+            AudioClip clip = isOpen ? (popupOpenClip != null ? popupOpenClip : clickClip)
+                                    : (popupCloseClip != null ? popupCloseClip : clickClip);
+            UIAudioPlayer.Play(clip, 0.72f, uiAudioSource);
+        }
     }
 
     private void WireListeners()
@@ -300,7 +309,6 @@ public class SettingsPopupController : MonoBehaviour
 
     private void PlayClickSfx()
     {
-        if (uiAudioSource != null && clickClip != null)
-            uiAudioSource.PlayOneShot(clickClip, 0.45f * SettingsManager.SfxVolume);
+        UIAudioPlayer.Play(clickClip, 0.65f, uiAudioSource);
     }
 }

@@ -108,7 +108,7 @@ public static class SettingsManager
 
         foreach (AudioSource source in sources)
         {
-            if (source == null) continue;
+            if (source == null || UIAudioPlayer.IsPersistentSource(source)) continue;
 
             int id = source.GetInstanceID();
             if (!baseVolumes.TryGetValue(id, out float baseVol))

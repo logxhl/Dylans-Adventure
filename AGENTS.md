@@ -33,12 +33,12 @@ Assets/
   ColorSkies/          # Sky/background art
   Input System/        # PlayerInputActions.inputactions, InputSystem.inputsettings.asset
   Materials/           # Physics/visual materials (e.g., death friction material)
-  MusicAndSfx/         # Audio clips (royalty-free; preserve license files)
+  MusicAndSfx/         # Audio clips (royalty-free; preserve license files) + UI/ (retro pixel UI click & popup SFX; win = `SFX_Win_Fanfare`, lose = `SFX_Lose_FallThud`, original 8-bit synth)
   pixelArt/            # Pixel-art sprites
   PowerUps/            # Power-up sprites
-  _Prefabs/            # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect, UI/SettingsUI
-  _Scenes/             # LoadingScene, Level1, Level2, Level3
-  _Scripts/            # Gameplay scripts (9 files) + UI/ (SceneLoader, LoadingScreenController, SettingsManager, SettingsPopupController)
+  _Prefabs/            # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect, UI/SettingsUI, UI/WinUI, UI/LoseUI
+  _Scenes/             # HomeScene, LoadingScene, Level1, Level2, Level3
+  _Scripts/            # Gameplay scripts (9 files) + UI/ (SceneLoader, LoadingScreenController, HomeMenuController, SettingsManager, SettingsPopupController, WinPopupController, LosePopupController, UIAudioPlayer)
   Tiles/               # Tilemap palettes & tile assets (e.g., Vania)
   UI/                  # Pixel-art UI sprites (Sprites/)
 ProjectSettings/       # EditorBuildSettings.asset, TagManager.asset, Physics2DSettings.asset, etc.
@@ -46,12 +46,15 @@ Packages/              # manifest.json, packages-lock.json
 ```
 
 ### Build Scene Order (`ProjectSettings/EditorBuildSettings.asset`)
-0. `Assets/_Scenes/LoadingScene.unity`
-1. `Assets/_Scenes/Level1.unity`
-2. `Assets/_Scenes/Level2.unity`
-3. `Assets/_Scenes/Level3.unity`
+0. `Assets/_Scenes/HomeScene.unity`
+1. `Assets/_Scenes/LoadingScene.unity`
+2. `Assets/_Scenes/Level1.unity`
+3. `Assets/_Scenes/Level2.unity`
+4. `Assets/_Scenes/Level3.unity`
 
-When a boss dies, `PlayerMovement.Win()` waits 5 seconds and calls `SceneLoader.LoadSceneByBuildIndex(activeScene.buildIndex + 1)` (goes through `LoadingScene`), wrapping back to `0` after the last scene in Build Settings. Always register newly added playable scenes in `EditorBuildSettings.asset`.
+When a boss dies, `PlayerMovement.Win()` pauses for `0.55s` and opens `WinPopupController` (`WinUI.prefab`) showing Clear Time, collected Power-Ups, and actions (`NEXT LEVEL` / `PLAY AGAIN` via `LoadingScene`, `REPLAY`, `HOME`). If no `WinPopupController` is in the scene, it falls back to `winText` and auto-loads the next scene after 5 seconds.
+
+When Dylan dies (`PlayerMovement.Die()` on layers `Enemy`/`Hazards`, or `Drown()`), `HandleDeath(DeathCause)` waits `1.2s` for the Dying animation and opens `LosePopupController` (`LoseUI.prefab`). The cause is read from contacts before the death collider shrinks: a contact with `BossMovement` → `Boss`, any other `Enemy` → `Slime`, otherwise `Hazards` → `Spikes`; drowning → `Drowned`. If no `LosePopupController` is in the scene, it falls back to reloading the scene after 3 seconds. Always register newly added playable scenes in `EditorBuildSettings.asset`.
 
 ---
 
@@ -72,8 +75,12 @@ All scripts live directly under `Assets/_Scripts/` in the global namespace (no n
 | `MovingPlatform.cs` | Moving platform GameObjects | Coroutine moving horizontally between `leftX` and `rightX` with `pauseTime` at each end. Player sticks to it via parenting on collision with tag `"MovingPlatform"`. |
 | `UI/SceneLoader.cs` | Static utility | Stores target scene/stage label and routes transitions through `LoadingScene.unity` with safe fallback (`HomeScene` → `Level1SceneName` → first non-loading scene in Build Settings). |
 | `UI/LoadingScreenController.cs` | `LoadingCanvas` in `LoadingScene` | Async scene loading with animated Dylan power-up progression (`Base → Snorkel → Shoes → Complete`), progress bar, pickup FX, ambient bubbles, and rotating gameplay tips. |
+| `UI/HomeMenuController.cs` | `HomeCanvas` in `HomeScene` | Symmetrical pixel-art main menu (`PLAY`, `LEVELS` modal for `Level1`–`Level3`, `SETTINGS` opening `SettingsUI` in non-gameplay mode, `QUIT`, Controls bar) with live idle animations for Dylan, Slime, floating Power-Ups, and rising bubbles. |
 | `UI/SettingsManager.cs` | Static utility (`AutoInitialize`) | Persists and applies Master/Music/SFX volumes (`AudioListener` + scene `AudioSource` scaling) and Fullscreen toggle via `PlayerPrefs` across scene loads. |
 | `UI/SettingsPopupController.cs` | `_Prefabs/UI/SettingsUI.prefab` | Reusable top-right Settings gear button + pause/settings modal (`Esc` toggle, non-stretching segmented sliders, mute buttons, Fullscreen, Reset, Controls reference, Resume/Restart/Home). |
+| `UI/WinPopupController.cs` | `_Prefabs/UI/WinUI.prefab` | Symmetrical level-clear / final victory modal (`sortingOrder: 110`) triggered by `PlayerMovement.Win()`: animated Dylan celebration, Clear Time, 3 Power-Up slots (`Snorkel`/`Shoes`/`Potion`), and `NEXT LEVEL` (or `PLAY AGAIN` on final stage) / `REPLAY` / `HOME` actions. |
+| `UI/LosePopupController.cs` | `_Prefabs/UI/LoseUI.prefab` (in Level1–3) | Game-over modal paired with WinUI (`sortingOrder: 120`, red `#EF233C` accent): `LEVEL N FAILED`, `STAGE n / total  \|  ATTEMPT k` (static per-scene attempt counter), fallen-Dylan sprite matching the power-up state with dizzy stars (bubbles when drowned), `CAUSE` chip + per-cause `TIP`, Time Survived (`Time.timeSinceLevelLoad`), 3 Power-Up slots, `TRY AGAIN` (reload scene) / `HOME`. Enter = retry, Esc = home; pauses with `timeScale 0`. Defines the `DeathCause` enum. Wired with `SFX_Lose_FallThud` (lose) & `UI_ButtonClick` (click). |
+| `UI/UIAudioPlayer.cs` | Runtime `DontDestroyOnLoad` singleton | Persistent 2D `AudioSource` (`ignoreListenerPause = true`, scales linearly by `SettingsManager.SfxVolume`) so button clicks and popup SFX (`Assets/MusicAndSfx/UI/`) never cut off across scene transitions. |
 
 ### Key Prefab Hierarchy (`Dylan.prefab`)
 - Root `Dylan` (Tag: `Player`, Layer: `Player` [8]) — `PlayerMovement`, `PlayerInput` (`SendMessages`), `Rigidbody2D`, `BoxCollider2D`, `Animator`
@@ -136,13 +143,19 @@ Exact names from `ProjectSettings/TagManager.asset` and code — **do not typo o
 
 ### UI Self-Verification After Integration
 1. Compile and confirm the Unity Console shows 0 errors.
-2. Enter Play Mode and capture real Game View screenshots of several states (e.g. 18% / 52% / 100%, popup open/closed). Note: camera renders do not include Screen Space - Overlay canvases; use `ScreenCapture.CaptureScreenshot` in Play Mode.
+2. Enter Play Mode and capture real Game View screenshots of several states (e.g. 18% / 52% / 100%, popup open/closed). Note: camera renders do not include Screen Space - Overlay canvases; use `ScreenCapture.CaptureScreenshot` in Play Mode. Play Mode only advances while the Unity Editor window is focused (agents driving it over MCP from another app get ~1 frame per command); when it can't advance, render the prefab instead: instantiate it into an `EditorSceneManager.NewPreviewScene()`, switch its Canvas to Screen Space - Camera on a camera with a 1920×1080 `RenderTexture`, drive the controller's public `Show…` method, and `ReadPixels` to a PNG in `Temp/`.
 3. Review them against the `ui-visual-design.md` checklist (alignment, contrast, no clipped/broken text, no stretching) and do at least 1–2 fix passes before reporting done.
 4. Update this file after adding scenes/prefabs/scripts.
 
 ### Agent Tooling
 - Unity skills: official `unity-agent-plugin` (`using-unity` index + `references/create-ui/` → `create-ui.md`, `ugui-skill.md`, `ui-visual-design.md`, `uitk-skill.md`; also `2d-pixel-perfect`, `optimize-text-mesh-pro`, `sprite-editor`, `craft-game-floors`). Installed for Claude Code at `~/.claude/skills/using-unity/` (UI guides in `references/create-ui/`).
 - Editor bridge: the `unity-mcp` MCP server (Unity AI Assistant) — `Unity_RunCommand` (run editor C#: scenes, prefabs, PNG import, Build Settings, Play Mode), `Unity_GetConsoleLogs`, `Unity_Camera_Capture`, `Unity_SceneView_Capture2DScene`.
+
+### Git & Version Control — User Approval Required
+- **Never push on your own.** Do not run `git push` (or publish branches, open PRs, or send any change to a remote) unless the user explicitly asks in that conversation. By default, leave pushing to the user (e.g. via GitHub Desktop).
+- **Never commit or create branches without asking.** Do not commit, amend, rebase, reset, or create/switch/delete branches without the user’s explicit approval. Leave changes uncommitted in the working tree and tell the user what changed.
+- **Single branch:** this repo uses only `main`. Do not create feature branches.
+- When a git action seems useful, ask the user first and wait for a clear yes.
 
 ### Asset, Prefab & `.meta` Safety
 - **Never delete, move, or create files in `Assets/` without respecting Unity `.meta` files.** If creating a new `.cs` script outside Unity Editor, let Unity generate its `.meta` file on next import (do not fabricate GUIDs unless required).
