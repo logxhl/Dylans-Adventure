@@ -23,7 +23,7 @@ A 2D pixel-art platformer built with **Unity 6** (`6000.3.14f1`) in C#. The play
 
 ```text
 Assets/
-  Animations/
+  _Animations/
     controllers/
       Player/          # Player.controller + OverrideControllers (Snorkel, Shoes, Complete)
       Enemies/         # Enemy_Small.controller, Boss_Enemy.controller
@@ -36,9 +36,9 @@ Assets/
   MusicAndSfx/         # Audio clips (royalty-free; preserve license files)
   pixelArt/            # Pixel-art sprites
   PowerUps/            # Power-up sprites
-  Prefabs/             # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect, UI/SettingsUI
-  Scenes/              # LoadingScene, SampleScene (Level 1), Level2, Level3
-  Scripts/             # Gameplay scripts (9 files) + UI/ (SceneLoader, LoadingScreenController, SettingsManager, SettingsPopupController)
+  _Prefabs/            # Dylan, EnemySmall, BossEnemy, Laser, Snorkel, Shoes, Potion, WaterSplashEffect, UI/SettingsUI
+  _Scenes/             # LoadingScene, Level1, Level2, Level3
+  _Scripts/            # Gameplay scripts (9 files) + UI/ (SceneLoader, LoadingScreenController, SettingsManager, SettingsPopupController)
   Tiles/               # Tilemap palettes & tile assets (e.g., Vania)
   UI/                  # Pixel-art UI sprites (Sprites/)
 ProjectSettings/       # EditorBuildSettings.asset, TagManager.asset, Physics2DSettings.asset, etc.
@@ -46,18 +46,18 @@ Packages/              # manifest.json, packages-lock.json
 ```
 
 ### Build Scene Order (`ProjectSettings/EditorBuildSettings.asset`)
-0. `Assets/Scenes/LoadingScene.unity`
-1. `Assets/Scenes/SampleScene.unity` (Level 1)
-2. `Assets/Scenes/Level2.unity`
-3. `Assets/Scenes/Level3.unity`
+0. `Assets/_Scenes/LoadingScene.unity`
+1. `Assets/_Scenes/Level1.unity`
+2. `Assets/_Scenes/Level2.unity`
+3. `Assets/_Scenes/Level3.unity`
 
 When a boss dies, `PlayerMovement.Win()` waits 5 seconds and calls `SceneLoader.LoadSceneByBuildIndex(activeScene.buildIndex + 1)` (goes through `LoadingScene`), wrapping back to `0` after the last scene in Build Settings. Always register newly added playable scenes in `EditorBuildSettings.asset`.
 
 ---
 
-## 3. Gameplay Architecture (`Assets/Scripts`)
+## 3. Gameplay Architecture (`Assets/_Scripts`)
 
-All scripts live directly under `Assets/Scripts/` in the global namespace (no namespaces currently used).
+All scripts live directly under `Assets/_Scripts/` in the global namespace (no namespaces currently used).
 
 | Script | Attached To | Responsibility |
 | :--- | :--- | :--- |
@@ -70,10 +70,10 @@ All scripts live directly under `Assets/Scripts/` in the global namespace (no na
 | `BossMovement.cs` | `BossEnemy` prefab | Same patrol logic as `EnemyMovement`, except `OnTriggerExit2D` ignores colliders tagged `"Laser"` so projectiles do not make the boss turn around. |
 | `EnemyHealth.cs` | `EnemySmall` (`maxHealth: 1`), `BossEnemy` (`maxHealth: 15`, `isBoss: true`) | Tracks HP, flashes `SpriteRenderer` red on hit, calls `PlayerMovement.Win()` when `isBoss` dies, then destroys the GameObject. |
 | `MovingPlatform.cs` | Moving platform GameObjects | Coroutine moving horizontally between `leftX` and `rightX` with `pauseTime` at each end. Player sticks to it via parenting on collision with tag `"MovingPlatform"`. |
-| `UI/SceneLoader.cs` | Static utility | Stores target scene/stage label and routes transitions through `LoadingScene.unity` with safe fallback (`HomeScene` → `SampleScene`). |
+| `UI/SceneLoader.cs` | Static utility | Stores target scene/stage label and routes transitions through `LoadingScene.unity` with safe fallback (`HomeScene` → `Level1SceneName` → first non-loading scene in Build Settings). |
 | `UI/LoadingScreenController.cs` | `LoadingCanvas` in `LoadingScene` | Async scene loading with animated Dylan power-up progression (`Base → Snorkel → Shoes → Complete`), progress bar, pickup FX, ambient bubbles, and rotating gameplay tips. |
 | `UI/SettingsManager.cs` | Static utility (`AutoInitialize`) | Persists and applies Master/Music/SFX volumes (`AudioListener` + scene `AudioSource` scaling) and Fullscreen toggle via `PlayerPrefs` across scene loads. |
-| `UI/SettingsPopupController.cs` | `Prefabs/UI/SettingsUI.prefab` | Reusable top-right Settings gear button + pause/settings modal (`Esc` toggle, non-stretching segmented sliders, mute buttons, Fullscreen, Reset, Controls reference, Resume/Restart/Home). |
+| `UI/SettingsPopupController.cs` | `_Prefabs/UI/SettingsUI.prefab` | Reusable top-right Settings gear button + pause/settings modal (`Esc` toggle, non-stretching segmented sliders, mute buttons, Fullscreen, Reset, Controls reference, Resume/Restart/Home). |
 
 ### Key Prefab Hierarchy (`Dylan.prefab`)
 - Root `Dylan` (Tag: `Player`, Layer: `Player` [8]) — `PlayerMovement`, `PlayerInput` (`SendMessages`), `Rigidbody2D`, `BoxCollider2D`, `Animator`
@@ -116,7 +116,7 @@ Exact names from `ProjectSettings/TagManager.asset` and code — **do not typo o
 ### API & Coding Standards
 - **Use Unity 6 Physics2D APIs:** Always use `Rigidbody2D.linearVelocity` (not the obsolete `.velocity`).
 - **Prefer `FindFirstObjectByType<T>()`** for new scene lookups instead of obsolete `FindObjectOfType<T>()` (note: existing `EnemyHealth.cs` and `Laser.cs` still use `FindObjectOfType<PlayerMovement>()`).
-- **Preserve serialized field names:** Existing `[SerializeField]` fields are wired in `SampleScene.unity`, `Level2.unity`, and prefabs (`Dylan.prefab`, `BossEnemy.prefab`, etc.). Never rename a `[SerializeField]` field without adding `[FormerlySerializedAs("oldName")]` or updating all referencing assets.
+- **Preserve serialized field names:** Existing `[SerializeField]` fields are wired in `Level1.unity`, `Level2.unity`, `Level3.unity`, and prefabs (`Dylan.prefab`, `BossEnemy.prefab`, etc.). Never rename a `[SerializeField]` field without adding `[FormerlySerializedAs("oldName")]` or updating all referencing assets.
 - **Avoid per-frame allocations and `Debug.Log` spam** in `Update()`/`FixedUpdate()`.
 - **Keep scripts modular:** Prefer small focused components rather than adding unrelated systems into `PlayerMovement.cs` (which is already ~490 lines).
 
@@ -141,7 +141,7 @@ Exact names from `ProjectSettings/TagManager.asset` and code — **do not typo o
 4. Update this file after adding scenes/prefabs/scripts.
 
 ### Agent Tooling
-- Unity skills: official `unity-agent-plugin` (`using-unity` index + `references/create-ui/` → `create-ui.md`, `ugui-skill.md`, `ui-visual-design.md`, `uitk-skill.md`; also `configure-2d-pixel-perfect`, `optimize-text-mesh-pro`, `sprite-editor`, `craft-game-floors`).
+- Unity skills: official `unity-agent-plugin` (`using-unity` index + `references/create-ui/` → `create-ui.md`, `ugui-skill.md`, `ui-visual-design.md`, `uitk-skill.md`; also `2d-pixel-perfect`, `optimize-text-mesh-pro`, `sprite-editor`, `craft-game-floors`). Installed for Claude Code at `~/.claude/skills/using-unity/` (UI guides in `references/create-ui/`).
 - Editor bridge: the `unity-mcp` MCP server (Unity AI Assistant) — `Unity_RunCommand` (run editor C#: scenes, prefabs, PNG import, Build Settings, Play Mode), `Unity_GetConsoleLogs`, `Unity_Camera_Capture`, `Unity_SceneView_Capture2DScene`.
 
 ### Asset, Prefab & `.meta` Safety
@@ -159,8 +159,8 @@ Be aware of these existing behaviors before modifying related systems:
 3. **Breath debug log:** `PlayerMovement.HandleBreath()` logs breath every frame (`Debug.Log`). Do not add further per-frame logs; clean it up if touching breath logic.
 4. **Enemy trigger flips:** `EnemyMovement.OnTriggerExit2D` flips on *any* trigger exit (unlike `BossMovement`, which filters `!other.CompareTag("Laser")`).
 5. **No automated test suite yet:** `com.unity.test-framework` is installed, but there is no `Tests/` folder or `.asmdef` yet.
-6. **Tilemap collider geometry is serialized in the scene:** `Platforms Tilemap` uses `TilemapCollider2D` merged into a `CompositeCollider2D`, whose generated paths are saved in the `.unity` file. If tiles are changed outside the Editor (YAML/script edits, e.g. how `Level2.unity` was made by mirroring `SampleScene`), the old collider shape stays and causes invisible walls/floors. Fix in the Editor: `Tilemap.RefreshAllTiles()`, toggle the `TilemapCollider2D` off/on, `CompositeCollider2D.GenerateGeometry()`, then save the scene.
-7. **Level2 layout:** a horizontal mirror of `SampleScene` (world `X' = 20 - X`), with faster enemies (`moveSpeed 1.6`), faster boss (`3`), faster moving platform (`speed 3`), `maxBreathTime 4`, and two extra small enemies (`EnemySmall (L2-1)`, `EnemySmall (L2-2)`).
+6. **Tilemap collider geometry is serialized in the scene:** `Platforms Tilemap` uses `TilemapCollider2D` merged into a `CompositeCollider2D`, whose generated paths are saved in the `.unity` file. If tiles are changed outside the Editor (YAML/script edits, e.g. how `Level2.unity` was made by mirroring `Level1`, formerly `SampleScene`), the old collider shape stays and causes invisible walls/floors. Fix in the Editor: `Tilemap.RefreshAllTiles()`, toggle the `TilemapCollider2D` off/on, `CompositeCollider2D.GenerateGeometry()`, then save the scene.
+7. **Level2 layout:** a horizontal mirror of `Level1` (formerly `SampleScene`) (world `X' = 20 - X`), with faster enemies (`moveSpeed 1.6`), faster boss (`3`), faster moving platform (`speed 3`), `maxBreathTime 4`, and two extra small enemies (`EnemySmall (L2-1)`, `EnemySmall (L2-2)`).
 8. **Level3 layout:** an original 84×40 cave level built from the TileVania tileset (`Assets/Tiles/Vania/SPA_Rock_Grass_Water_*`, auto-tiled by exposed sides, some tiles flipped via tile matrix), purple-tinted dungeon background, `Sky_1` skybox, teal water overlay. Route (left → right): spike-pit gauntlet with 2 slimes → flooded tunnel that requires the Snorkel → 5-tile wall that requires the Shoes → moving platform over a 12-tile spike pit → shaft down to the Potion → floating boss platform over spikes. Tuning: slimes `moveSpeed 1.8`, boss `3.5`, `maxBreathTime 3.5`. `Water Pit1` BoxCollider2D was set to size (1,1) so the trigger covers every water tile. Enemies only turn at ledges (their front trigger leaves the ground), so give them platforms with drop-off ends, not walls. Slime platforms in the opening gauntlet are 8 and 7 tiles wide: a 5-wide platform with a patrolling slime left almost no safe landing window. Power-up prefabs have their pickup collider below the pivot (`Shoes` collider bottom is 1.5 below the transform, `Snorkel`/`Potion` about 1.0), so place them so the collider bottom sits on the floor surface (e.g. Shoes at floor + 1.55), otherwise they sink into the tiles and cannot be picked up.
 
 ---
@@ -170,5 +170,5 @@ Be aware of these existing behaviors before modifying related systems:
 Because C# compilation and scene serialization are managed by the Unity Editor:
 1. Double-check C# syntax, `using` directives, Unity 6 API compatibility, and exact Tag/Layer/Animator parameter names after every script edit.
 2. Verify no serialized Inspector bindings were broken.
-3. Ask or remind the user to test in **Unity Editor** (check Console for compile warnings/errors and verify gameplay in Play Mode across `SampleScene.unity` and `Level2.unity`).
+3. Ask or remind the user to test in **Unity Editor** (check Console for compile warnings/errors and verify gameplay in Play Mode across `Level1.unity`, `Level2.unity` and `Level3.unity`).
 4. When changing architecture, scripts, scenes, tags, layers, or conventions, **update this `AGENTS.md` file** so both Claude and Antigravity stay in sync.

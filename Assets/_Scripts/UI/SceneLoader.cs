@@ -6,7 +6,7 @@ public static class SceneLoader
 {
     public const string LoadingSceneName = "LoadingScene";
     public const string HomeSceneName = "HomeScene";
-    public const string Level1SceneName = "SampleScene";
+    public const string Level1SceneName = "Level1";
     public const string Level2SceneName = "Level2";
     public const string Level3SceneName = "Level3";
 
