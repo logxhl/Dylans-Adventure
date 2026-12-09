@@ -7263,6 +7263,9 @@ MonoBehaviour:
   clickClip: {fileID: 8300000, guid: ddb9fee7bdffd4bb298d71ec57e43449, type: 3}
   popupOpenClip: {fileID: 8300000, guid: c9d89d02c22e547d6b1707045ed2f794, type: 3}
   popupCloseClip: {fileID: 8300000, guid: 5026237f9509c47afbf8600e5f1022ca, type: 3}
+  lockIconSprite: {fileID: 21300000, guid: db7277c6f79ca42f3855cca6395fe0d5, type: 3}
+  playButtonText: {fileID: 0}
+  controlsText: {fileID: 0}
 --- !u!82 &1539360828
 AudioSource:
   m_ObjectHideFlags: 0

@@ -179,7 +179,7 @@ public class PlayerMovement : MonoBehaviour
             currentBreathTime = Mathf.Min(currentBreathTime + Time.deltaTime, maxBreathTime);
         }
         UpdateBreathUI();
-        Debug.Log($"Breath: {currentBreathTime:F2}/{maxBreathTime}");
+        // Debug.Log($"Breath: {currentBreathTime:F2}/{maxBreathTime}");
     }
 
 
@@ -486,6 +486,9 @@ private void UpdateBreathUI()
         isAlive = false;
         moveInput = Vector2.zero;
         myRigidbody.linearVelocity = Vector2.zero;
+
+        // Unlock the next level on the Home level select.
+        LevelProgress.MarkCleared(SceneManager.GetActiveScene().name);
 
         WinPopupController winPopup = FindFirstObjectByType<WinPopupController>();
         if (winPopup != null)
