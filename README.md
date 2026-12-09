@@ -1,6 +1,6 @@
-# Platformer Game
+# Dylan's Adventure
 
-A small 2D pixel-art platformer made with **Unity 6**. You run, climb and swim through a single level, grab three power-ups, and use them to defeat the boss at the end.
+**Dylan's Adventure** is a small 2D pixel-art platformer made with **Unity 6**. You run, climb and swim through a single level, grab three power-ups, and use them to defeat the boss at the end.
 
 ## Gameplay
 
@@ -65,7 +65,7 @@ The character's animations change as you pick up each item.
 1. Install **Unity Hub** and **Unity 6000.3.14f1** (or a compatible Unity 6 version).
 2. Clone this repository:
    ```
-   git clone https://github.com/logxhl/PlatformerGame.git
+   git clone https://github.com/logxhl/Dylans-Adventure.git
    ```
 3. Add the folder in Unity Hub and open it. The first import takes a few minutes.
 4. Open `Assets/Scenes/SampleScene.unity` and press **Play**.
